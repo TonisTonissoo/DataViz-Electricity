@@ -1,0 +1,340 @@
+---
+title: "data_preparation"
+author: "Tonis Tonissoo"
+date: "2026-12-17"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## 1. Andmete sisselugemine
+
+```{r}
+elekter_2023 = read.csv2(
+  "data/raw/electricity_2023.csv",
+  fileEncoding = "Windows-1252"
+)
+
+elekter_2024 = read.csv2(
+  "data/raw/electricity_2024.csv",
+  fileEncoding = "Windows-1252"
+)
+
+elekter_2025 = read.csv2(
+  "data/raw/electricity_2025.csv",
+  fileEncoding = "Windows-1252"
+)
+
+ilm = read.csv2(
+  "data/raw/big_weather_2023_2025.csv",
+  fileEncoding = "UTF-8-BOM"
+)
+```
+
+```{r}
+dim(elekter_2023)
+dim(elekter_2024)
+dim(elekter_2025)
+dim(ilm)
+```
+
+## 2. Andmetega tutvumine
+
+### 2.1. Andmete struktuur
+
+```{r}
+str(elekter_2023)
+str(elekter_2024)
+str(elekter_2025)
+str(ilm)
+```
+
+### 2.2. Puuduvad väärtused
+
+```{r}
+colSums(is.na(elekter_2023))
+colSums(is.na(elekter_2024))
+colSums(is.na(elekter_2025))
+colSums(is.na(ilm))
+```
+
+```{r}
+elekter_2023[is.na(elekter_2023$Tarbimine) | is.na(elekter_2023$Tootmine), ]
+
+elekter_2024[is.na(elekter_2024$Tarbimine) | is.na(elekter_2024$Tootmine), ]
+
+elekter_2025[is.na(elekter_2025$Tarbimine) | is.na(elekter_2025$Tootmine), ]
+
+ilm[is.na(ilm$vaartus...The.measured.value), ]
+```
+
+### 2.3. Mõõtmisintervallid
+
+```{r}
+table(diff(elekter_2023$Ajatempel..UTC.))
+table(diff(elekter_2024$Ajatempel..UTC.))
+table(diff(elekter_2025$Ajatempel..UTC.))
+```
+
+### 2.4. Duplikaadid
+
+```{r}
+sum(duplicated(elekter_2023))
+sum(duplicated(elekter_2024))
+sum(duplicated(elekter_2025))
+sum(duplicated(ilm))
+```
+
+## 3. Andmete puhastamine
+
+### 3.1. 2025. aasta andmete teisendamine tunnipõhiseks
+
+```{r}
+elekter_2025$tund = floor(elekter_2025$Ajatempel..UTC. / 3600) * 3600
+tail(elekter_2025)
+```
+
+```{r}
+elekter_2025_tunnipohine = aggregate(
+  x = elekter_2025[, c("Tarbimine", "Tootmine",
+                       "Planeeritud.tarbimine", "Planeeritud.tootmine")],
+  by = list(tund = elekter_2025$tund),
+  FUN = mean,
+  na.rm = TRUE
+)
+```
+
+```{r}
+dim(elekter_2025_tunnipohine)
+head(elekter_2025_tunnipohine)
+colSums(is.na(elekter_2025_tunnipohine))
+```
+
+```{r}
+mootmiste_arv = aggregate(
+  x = !is.na(elekter_2025[, c("Tarbimine", "Tootmine")]),
+  by = list(tund = elekter_2025$tund),
+  FUN = sum
+)
+
+table(mootmiste_arv$Tarbimine)
+table(mootmiste_arv$Tootmine)
+```
+
+### 3.2. Elektriandmestike struktuuri ühtlustamine
+
+```{r}
+elekter_2023_tunnipohine = elekter_2023[, c("Ajatempel..UTC.", "Tarbimine", "Tootmine", "Planeeritud.tarbimine", "Planeeritud.tootmine")]
+elekter_2024_tunnipohine = elekter_2024[, c("Ajatempel..UTC.", "Tarbimine", "Tootmine", "Planeeritud.tarbimine", "Planeeritud.tootmine")]
+
+names(elekter_2023_tunnipohine) = c("tund", "tarbimine", "tootmine", "planeeritud_tarbimine", "planeeritud_tootmine")
+names(elekter_2024_tunnipohine) = c("tund", "tarbimine", "tootmine", "planeeritud_tarbimine", "planeeritud_tootmine")
+names(elekter_2025_tunnipohine) = c("tund", "tarbimine", "tootmine", "planeeritud_tarbimine", "planeeritud_tootmine")
+```
+
+## 3.3. Elektriandmestike ühendamine
+
+```{r}
+elekter = rbind(elekter_2023_tunnipohine, elekter_2024_tunnipohine, elekter_2025_tunnipohine)
+
+head(elekter)
+tail(elekter)
+dim(elekter)
+names(elekter)
+```
+
+### 3.4. Kuupäeva- ja ajatunnuste loomine
+
+```{r}
+elekter$aeg = as.POSIXct(
+  elekter$tund,
+  origin = "1970-01-01",
+  tz = "Europe/Tallinn"
+)
+head(elekter)
+```
+
+```{r}
+elekter$kuupaev = as.Date(
+  elekter$aeg,
+  tz = "Europe/Tallinn"
+)
+
+elekter$kuupaev_utc = as.Date(
+  elekter$aeg,
+  tz = "UTC"
+)
+
+elekter$aasta = as.integer(format(elekter$kuupaev, "%Y"))
+elekter$kuu = as.integer(format(elekter$kuupaev, "%m"))
+elekter$nadalapaev = as.integer(format(elekter$kuupaev, "%u"))
+elekter$paev = as.integer(format(elekter$kuupaev, "%d"))
+elekter$kellatund = as.integer(format(elekter$aeg, "%H"))
+
+
+head(elekter)
+```
+
+### Ilmastikuandmete puhastamine
+
+```{r}
+names(ilm) = c("jaam", "aasta", "kuu", "paev", "vaartus", "element","yhik")
+tail(ilm)
+```
+
+```{r}
+ilm$kuupaev_utc = as.Date(
+  paste(ilm$aasta, ilm$kuu, ilm$paev, sep = "-"),
+  format = "%Y-%m-%d"
+)
+head(ilm)
+unique(ilm$element)
+unique(ilm$jaam)
+```
+
+```{r}
+table(ilm$element, is.na(ilm$vaartus))
+```
+
+```{r}
+ilm_eesti = aggregate(
+  x = ilm$vaartus,
+  by = list(
+    kuupaev_utc = ilm$kuupaev_utc,
+    element = ilm$element,
+    yhik = ilm$yhik
+  ),
+  FUN = mean,
+  na.rm = TRUE
+)
+
+names(ilm_eesti) = c("kuupaev_utc", "element", "yhik", "vaartus")
+
+head(ilm_eesti)
+dim(ilm_eesti)
+colSums(is.na(ilm_eesti))
+
+```
+
+## 4. Päevapõhise andmestiku loomine
+
+### 4.1. Elektriandmete koondamine päevapõhiseks
+
+```{r}
+elekter_paevad = aggregate(
+  x = elekter[, c("tarbimine", "tootmine",
+                  "planeeritud_tarbimine", "planeeritud_tootmine")],
+  by = list(kuupaev_utc = elekter$kuupaev_utc),
+  FUN = mean,
+  na.rm = TRUE
+)
+
+head(elekter_paevad)
+tail(elekter_paevad)
+dim(elekter_paevad)
+colSums(is.na(elekter_paevad))
+```
+
+```{r}
+paeva_mootmiste_arv = aggregate(
+  x = !is.na(elekter[, c("tarbimine", "tootmine")]),
+  by = list(kuupaev_utc = elekter$kuupaev_utc),
+  FUN = sum
+)
+
+table(paeva_mootmiste_arv$tarbimine)
+table(paeva_mootmiste_arv$tootmine)
+```
+
+```{r}
+elekter_paevad = elekter_paevad[
+  elekter_paevad$kuupaev_utc >= as.Date("2023-01-01"),
+]
+
+head(elekter_paevad)
+dim(elekter_paevad)
+```
+
+### 4.2. Ilmaandmete teisendamine laia formaati
+
+```{r}
+ilm_paevad = reshape(
+  ilm_eesti[, c("kuupaev_utc", "element", "vaartus")],
+  idvar = "kuupaev_utc",
+  timevar = "element",
+  direction = "wide"
+)
+
+head(ilm_paevad)
+dim(ilm_paevad)
+names(ilm_paevad)
+```
+
+```{r}
+names(ilm_paevad) = c(
+  "kuupaev_utc",
+  "ohuniiskus",
+  "temp_keskmine",
+  "temp_max",
+  "temp_min",
+  "lumikatte_paksus",
+  "paikesepaiste",
+  "ohurohk",
+  "tuulepuhang_max",
+  "tuulekiirus",
+  "globaalne_kiirgus",
+  "sademed"
+)
+
+head(ilm_paevad)
+names(ilm_paevad)
+colSums(is.na(ilm_paevad))
+```
+
+### 4.3. Elektri- ja ilmaandmete ühendamine
+
+```{r}
+andmed_paevad = merge(
+  x = elekter_paevad,
+  y = ilm_paevad,
+  by = "kuupaev_utc"
+)
+
+head(andmed_paevad)
+tail(andmed_paevad)
+dim(andmed_paevad)
+colSums(is.na(andmed_paevad))
+sum(duplicated(andmed_paevad$kuupaev_utc))
+range(andmed_paevad$kuupaev_utc)
+table(diff(andmed_paevad$kuupaev_utc))
+```
+
+## 5. Töödeldud andmestike salvestamine
+
+```{r}
+write.csv2(
+  elekter,
+  file = "data/processed/elekter_tunnid.csv",
+  row.names = FALSE
+)
+
+write.csv2(
+  ilm,
+  file = "data/processed/ilm_jaamad.csv",
+  row.names = FALSE
+)
+
+write.csv2(
+  ilm_paevad,
+  file = "data/processed/ilm_paevad.csv",
+  row.names = FALSE
+)
+
+write.csv2(
+  andmed_paevad,
+  file = "data/processed/andmed_paevad.csv",
+  row.names = FALSE
+)
+```
