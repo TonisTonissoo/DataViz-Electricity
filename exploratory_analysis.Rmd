@@ -1,0 +1,294 @@
+---
+title: "exploratory_analysis"
+author: "Tonis Tonissoo"
+date: "2026-12-18"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## 1. Andmete sisselugemine
+
+```{r}
+elekter = read.csv2(
+  "data/processed/elekter_tunnid.csv"
+)
+
+andmed_paevad = read.csv2(
+  "data/processed/andmed_paevad.csv"
+)
+
+str(elekter)
+str(andmed_paevad)
+
+head(elekter)
+head(andmed_paevad)
+```
+
+```{r}
+elekter$aeg = as.POSIXct(
+  elekter$tund,
+  origin = "1970-01-01",
+  tz = "Europe/Tallinn"
+)
+
+elekter$kuupaev = as.Date(elekter$kuupaev)
+
+elekter$kuupaev_utc = as.Date(elekter$kuupaev_utc)
+
+andmed_paevad$kuupaev_utc = as.Date(andmed_paevad$kuupaev_utc)
+
+str(elekter)
+str(andmed_paevad)
+```
+
+## 2. Elektritarbimise ja -tootmise ajalised mustrid
+
+```{r}
+summary(andmed_paevad$tarbimine)
+summary(andmed_paevad$tootmine)
+summary(andmed_paevad$planeeritud_tarbimine)
+summary(andmed_paevad$planeeritud_tootmine)
+```
+
+```{r}
+library(ggplot2)
+ggplot(andmed_paevad, aes(x = kuupaev_utc)) +
+  geom_line(aes(y = tarbimine), color = "red") +
+  geom_line(aes(y = tootmine), color = "blue")
+```
+
+```{r}
+andmed_kuud = aggregate(
+  x = andmed_paevad[, c(
+    "tarbimine", "tootmine",
+    "planeeritud_tarbimine", "planeeritud_tootmine")],
+  by = list(kuu = as.Date(format(andmed_paevad$kuupaev_utc,
+                                 "%Y-%m-01"))),
+  FUN = mean
+)
+
+head(andmed_kuud)
+dim(andmed_kuud)
+```
+
+```{r}
+ggplot(andmed_kuud, aes(x = kuu)) +
+  geom_line(aes(y = tarbimine), color = "red") +
+  geom_line(aes(y = tootmine), color = "blue")
+```
+
+```{r}
+andmed_kuud$aasta = format(andmed_kuud$kuu, "%Y")
+andmed_kuud$kuu_nr = as.integer(format(andmed_kuud$kuu, "%m"))
+```
+
+```{r}
+ggplot(andmed_kuud, aes(x = kuu_nr, y = tarbimine, color = aasta)) +
+  geom_line()
+
+
+ggplot(andmed_kuud, aes(x = kuu_nr, y = tootmine, color = aasta)) +
+  geom_line()
+```
+
+## 3. Tunnipõhised tarbimis- ja tootmismustrid
+
+```{r}
+elekter_kellatunnid = aggregate(
+  x = elekter[, c("tarbimine", "tootmine")],
+  by = list(kellatund = elekter$kellatund),
+  FUN = mean,
+  na.rm = T
+)
+
+head(elekter_kellatunnid)
+dim(elekter_kellatunnid)
+```
+
+```{r}
+ggplot(elekter_kellatunnid, aes(x = kellatund)) +
+  geom_line(aes(y = tarbimine), color = "red") +
+  geom_line(aes(y = tootmine), color = "blue")
+```
+
+```{r}
+elekter_nadalatunnid = aggregate(
+  x = elekter[, c("tarbimine", "tootmine")],
+  by = list(nadalapaev = elekter$nadalapaev, 
+            kellatund = elekter$kellatund),
+  FUN = mean,
+  na.rm = TRUE
+)
+```
+
+```{r}
+ggplot(elekter_nadalatunnid, aes(x = kellatund, 
+                                 y = nadalapaev, fill = tarbimine)) +
+  geom_tile()
+```
+
+```{r}
+ggplot(elekter_nadalatunnid, aes(x = kellatund, 
+                                 y = nadalapaev, fill = tootmine)) +
+  geom_tile()
+```
+
+```{r}
+elekter_nadalatunnid$vahe = elekter_nadalatunnid$tarbimine - elekter_nadalatunnid$tootmine
+```
+
+```{r}
+ggplot(elekter_nadalatunnid, aes(x = kellatund, 
+                                 y = nadalapaev, fill = vahe)) +
+  geom_tile()
+```
+
+## 4. Ilmastikutunnuste ja elektrinäitajate seosed
+
+### 4.1 Korrelatsioon
+
+```{r}
+kor = cor(andmed_paevad[, -1])
+round(kor, 2)
+```
+
+### 4.2. Ilmastikutingimuste ja elektritarbimise seosed
+
+```{r}
+ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine))+
+  geom_point()
+```
+
+```{r}
+andmed_paevad$nadala_paev = as.integer(
+  format(andmed_paevad$kuupaev_utc, "%u"))
+
+andmed_paevad$paeva_tyyp = ifelse(andmed_paevad$nadala_paev < 6,
+                    "Tööpäev", "Nädalavahetus")
+```
+
+```{r}
+ggplot(andmed_paevad, aes(x = temp_keskmine, 
+                          y = tarbimine,
+                          color = paeva_tyyp))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+```
+
+### 4.3. Ilmastikutingimuste ja elektritootmise seosed
+
+```{r}
+ggplot(andmed_paevad, aes(x = temp_keskmine, 
+                          y = tootmine,
+                          color = paeva_tyyp))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+
+
+ggplot(andmed_paevad, aes(x = tuulekiirus, 
+                          y = tootmine,
+                          color = paeva_tyyp))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+
+
+ggplot(andmed_paevad, aes(x = globaalne_kiirgus, 
+                          y = tootmine,
+                          color = paeva_tyyp))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+```
+
+### 4.4. Hooajalisuse arvestamine
+
+```{r}
+andmed_paevad$kuu = as.integer(format(
+  andmed_paevad$kuupaev_utc, "%m"))
+
+andmed_paevad$aastaaeg = 
+  ifelse(andmed_paevad$kuu < 3 | andmed_paevad$kuu == 12, "Talv",
+         ifelse(andmed_paevad$kuu < 6, "Kevad",
+                ifelse(andmed_paevad$kuu < 9, "Suvi", "Sügis")))
+```
+
+```{r}
+ggplot(andmed_paevad, aes(x = tuulekiirus, 
+                          y = tootmine,
+                          color = aastaaeg))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+
+
+ggplot(andmed_paevad, aes(x = globaalne_kiirgus, 
+                          y = tootmine,
+                          color = aastaaeg))+
+  geom_point() +
+  geom_smooth(se = FALSE)
+```
+
+### 4.5. Korrelatsioonid aastaaegade kaupa
+
+```{r}
+suvi = andmed_paevad[andmed_paevad$aastaaeg == "Suvi", ]
+kevad = andmed_paevad[andmed_paevad$aastaaeg == "Kevad", ]
+sygis = andmed_paevad[andmed_paevad$aastaaeg == "Sügis", ]
+talv = andmed_paevad[andmed_paevad$aastaaeg == "Talv", ]
+
+cor(suvi$tootmine, suvi$globaalne_kiirgus)
+cor(kevad$tootmine, kevad$globaalne_kiirgus)
+cor(sygis$tootmine, sygis$globaalne_kiirgus)
+cor(talv$tootmine, talv$globaalne_kiirgus)
+```
+
+## 5. Planeeritud ja tegelike elektrinäitajate võrdlus
+
+### 5.1. Prognoosivigade arvutamine
+
+```{r}
+andmed_paevad$tarbimise_viga = andmed_paevad$tarbimine - 
+  andmed_paevad$planeeritud_tarbimine
+
+andmed_paevad$tootmise_viga = andmed_paevad$tootmine - 
+  andmed_paevad$planeeritud_tootmine
+
+summary(andmed_paevad$tarbimise_viga)
+summary(andmed_paevad$tootmise_viga)
+```
+
+### 5.2. Absoluutse vea uurimine
+
+```{r}
+mae_tarbimine = mean(abs(andmed_paevad$tarbimise_viga))
+mae_tootmine = mean(abs(andmed_paevad$tootmise_viga))
+
+mae_tarbimine
+mae_tootmine
+```
+
+### 5.3. Prognoosivigade jaotused
+
+```{r}
+ggplot(andmed_paevad, aes(x = tarbimise_viga)) + 
+  geom_histogram()
+
+ggplot(andmed_paevad, aes(x = tootmise_viga)) + 
+  geom_histogram()
+```
+
+### 5.4. Absoluutse vea ja temperatuuri seos
+
+```{r}
+ggplot(andmed_paevad, aes(x = temp_keskmine, 
+                          y = abs(tarbimise_viga))) +
+  geom_point() +
+  geom_smooth(se = FALSE)
+
+
+ggplot(andmed_paevad, aes(x = temp_keskmine, 
+                          y = abs(tootmise_viga))) +
+  geom_point() +
+  geom_smooth(se = FALSE)
+```
