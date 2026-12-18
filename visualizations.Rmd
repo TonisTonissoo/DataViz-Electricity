@@ -1,0 +1,153 @@
+---
+title: "visualizations"
+author: "Tõnis Tõnissoo"
+date: "2026-12-18"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+library(tidyverse)
+```
+
+## 1. Andmete sisselugemine
+
+```{r}
+elekter = read.csv2(
+  "data/processed/elekter_tunnid.csv"
+)
+
+andmed_paevad = read.csv2(
+  "data/processed/andmed_paevad.csv"
+)
+
+head(elekter)
+head(andmed_paevad)
+```
+
+```{r}
+elekter$aeg = as.POSIXct(
+  elekter$tund,
+  origin = "1970-01-01",
+  tz = "Europe/Tallinn"
+)
+
+elekter$kuupaev = as.Date(elekter$kuupaev)
+
+elekter$kuupaev_utc = as.Date(elekter$kuupaev_utc)
+
+andmed_paevad$kuupaev_utc = as.Date(andmed_paevad$kuupaev_utc)
+```
+
+### 1.1. Andmete ettevalmistamine
+
+```{r}
+andmed_kuud = andmed_paevad |>
+  mutate(kuu = as.Date(format(kuupaev_utc, "%Y-%m-01"))) |>
+  group_by(kuu) |>
+  summarise(
+    tarbimine = mean(tarbimine),
+    tootmine = mean(tootmine)
+  )
+
+dim(andmed_kuud)
+```
+
+```{r}
+andmed_paevad = andmed_paevad |>
+  mutate(
+    nadala_paev = as.integer(format(kuupaev_utc, "%u")),
+    paeva_tyyp = ifelse(nadala_paev < 6, "Tööpäev", "Nädalavahetus"),
+    kuu_nr = as.integer(format(kuupaev_utc, "%m")),
+    aastaaeg = ifelse(kuu_nr < 3 | kuu_nr == 12, "Talv",
+                      ifelse(kuu_nr < 6, "Kevad",
+                             ifelse(kuu_nr < 9, "Suvi", "Sügis")))
+  )
+
+table(andmed_paevad$paeva_tyyp)
+table(andmed_paevad$aastaaeg)
+```
+
+```{r}
+elekter_nadalatunnid = elekter |>
+  group_by(nadalapaev, kellatund) |>
+  summarise(
+    tarbimine = mean(tarbimine, na.rm = TRUE),
+    tootmine = mean(tootmine, na.rm = TRUE))
+
+dim(elekter_nadalatunnid)
+head(elekter_nadalatunnid)
+```
+
+## 2. Visuaalne identiteet
+
+### 2.1 Värvide degineerimine
+
+```{r}
+varv_tarbimine = "#f46a4e"
+varv_tootmine = "#1fa6b8"
+varv_roheline = "#a8c91c"
+varv_kuldne = "#d7b06a"
+varv_text = "#000000"
+varv_helehall = "#d9d9d9"
+varv_hall = "#9c9ea4"
+varv_madal = "#ddf4f6"
+varv_korge = "#1b6f7a"
+```
+
+### 2.2 Ühine graafikute kujundus
+
+```{r}
+theme_elekter = function(){
+  theme_minimal(base_size = 14, base_family = "sans") +
+    theme(
+      plot.background = element_rect(fill = "white", color = NA),
+      panel.grid.major = element_line(color = varv_helehall),
+      panel.grid.minor = element_blank(),
+      axis.text = element_text(color = varv_text),
+      axis.title = element_text(color = varv_text),
+      plot.title = element_text(color = varv_text, size = 20,
+                                face = "bold"),
+      plot.subtitle = element_text(color = varv_text, size = 17),
+      plot.caption = element_text(color = varv_hall, size = 10),
+      plot.title.position = "plot",
+      plot.caption.position = "plot",
+      legend.position = "top"
+    )
+}
+```
+
+### 3.1. Kuupõhine joondiagramm
+
+```{r}
+ggplot(andmed_kuud, aes(x = kuu)) + 
+  geom_line(aes(y = tarbimine, color = varv_tarbimine),
+            linewidth = 1) +
+  geom_line(aes(y = tootmine, color = varv_tootmine),
+            linewidth = 1) +
+  scale_color_identity(
+    breaks = c(varv_tarbimine, varv_tootmine),
+    labels = c("Tarbimine", "Tootmine"),
+    guide = "legend",
+    name = NULL) +
+  theme_elekter() +
+  ggtitle("Elektritarbimine ületab tootmist aastaringselt") +
+  xlab("Aasta") +
+  ylab("Elektrienergia (MWh)")
+```
+
+## 4. Temperatuuri ja elektritarbimise seos
+
+```{r}
+ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color = paeva_tyyp)) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(se = F, linewidth = 1) +
+  scale_color_manual(values = c("Tööpäev" = varv_tarbimine, 
+                                "Nädalavahetus" = varv_hall), 
+                                name = NULL) +
+  theme_elekter() +
+  ggtitle("Külmema ilmaga on elektritarbimine suurem") +
+  xlab("Keskmine temperatuur (°C)") +
+  ylab("Elektritarbimine (MWh)")
+```
