@@ -121,7 +121,7 @@ theme_elekter = function(){
 ### 3.1. Kuupõhine joondiagramm
 
 ```{r}
-ggplot(andmed_kuud, aes(x = kuu)) + 
+graafik_kuu = ggplot(andmed_kuud, aes(x = kuu)) + 
   geom_line(aes(y = tarbimine, color = varv_tarbimine),
             linewidth = 1) +
   geom_line(aes(y = tootmine, color = varv_tootmine),
@@ -140,7 +140,7 @@ ggplot(andmed_kuud, aes(x = kuu)) +
 ## 4. Temperatuuri ja elektritarbimise seos
 
 ```{r}
-ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color = paeva_tyyp)) +
+graafik_temp = ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color = paeva_tyyp)) +
   geom_point(alpha = 0.3) +
   geom_smooth(se = F, linewidth = 1) +
   scale_color_manual(values = c("Tööpäev" = varv_tarbimine, 
@@ -150,4 +150,117 @@ ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color = paeva_tyyp))
   ggtitle("Külmema ilmaga on elektritarbimine suurem") +
   xlab("Keskmine temperatuur (°C)") +
   ylab("Elektritarbimine (MWh)")
+```
+
+### 5. Nädalapäeva ja kellatunni kuumuskaart
+
+```{r}
+graafik_tarbimine = ggplot(elekter_nadalatunnid, aes(x = kellatund, y = nadalapaev, 
+                                 fill = tarbimine)) +
+  scale_fill_gradient(
+    low = varv_madal,
+    high = varv_korge,
+    name = "Tarbimine (MWh)",
+    guide = guide_colorbar(barwidth = unit(5, "cm"))
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 23, by = 3)) +
+  scale_y_reverse(breaks = 1:7, labels = c("E", "T", "K", "N", "R", "L", "P")) +
+  geom_tile() +
+  theme_elekter() +
+  theme(panel.grid.major = element_blank(),panel.grid.minor = element_blank()) +
+  xlab("Kellaaeg") +
+  ylab("Nädalapäev") +
+  ggtitle("Tööpäevade hommikul on tarbimine suurim")
+```
+
+## 6. Globaalse kiirguse ja elektritootmise seos
+
+```{r}
+graafik_kiirgus = ggplot(andmed_paevad, aes(x = globaalne_kiirgus, y = tootmine,
+                          color = aastaaeg))+
+  scale_color_manual(breaks = c("Talv", "Kevad", "Suvi", "Sügis"), 
+                     values = c(varv_tootmine, varv_roheline, 
+                                varv_kuldne,varv_tarbimine), 
+                     name = NULL) +
+  geom_point(alpha = 0.3) +
+  geom_smooth(se = FALSE, linewidth = 1) +
+  theme_elekter() +
+  xlab("Globaalne kiirgus (MJ/m²)") +
+  ylab("Elektritootmine (MW)") +
+  ggtitle("Kiirguse seos elektritootmisega sõltub aastaajast")
+```
+
+## 7. Graafikud ja salvestamine
+
+```{r}
+graafik_kuu
+
+graafik_temp
+
+graafik_tarbimine
+
+graafik_kiirgus
+```
+
+```{r}
+ggsave(
+  filename = "figures/tarbimine_tootmine_kuud.pdf",
+  plot = graafik_kuu,
+  width = 10,
+  height = 6
+)
+
+ggsave(
+  filename = "figures/tarbimine_tootmine_kuud.png",
+  plot = graafik_kuu,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+ggsave(
+  filename = "figures/tarbimine_temp.pdf",
+  plot = graafik_temp,
+  width = 10,
+  height = 6
+)
+
+ggsave(
+  filename = "figures/tarbimine_temp.png",
+  plot = graafik_temp,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+ggsave(
+  filename = "figures/tarbimine_nadalatunnid.pdf",
+  plot = graafik_tarbimine,
+  width = 10,
+  height = 6
+)
+
+ggsave(
+  filename = "figures/tarbimine_nadalatunnid.png",
+  plot = graafik_tarbimine,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
+
+ggsave(
+  filename = "figures/kiirgus_tootmine.pdf",
+  plot = graafik_kiirgus,
+  width = 10,
+  height = 6
+)
+
+ggsave(
+  filename = "figures/kiirgus_tootmine.png",
+  plot = graafik_kiirgus,
+  width = 10,
+  height = 6,
+  dpi = 300
+)
 ```
