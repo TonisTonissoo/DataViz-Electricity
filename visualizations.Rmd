@@ -134,7 +134,7 @@ graafik_kuu = ggplot(andmed_kuud, aes(x = kuu)) +
   theme_elekter() +
   ggtitle("Elektritarbimine ületab tootmist aastaringselt") +
   xlab("Aasta") +
-  ylab("Elektrienergia (MWh)")
+  ylab("Elektrienergia (MW)")
 ```
 
 ## 4. Temperatuuri ja elektritarbimise seos
@@ -149,7 +149,7 @@ graafik_temp = ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color
   theme_elekter() +
   ggtitle("Külmema ilmaga on elektritarbimine suurem") +
   xlab("Keskmine temperatuur (°C)") +
-  ylab("Elektritarbimine (MWh)")
+  ylab("Elektritarbimine (MW)")
 ```
 
 ### 5. Nädalapäeva ja kellatunni kuumuskaart
@@ -160,7 +160,7 @@ graafik_tarbimine = ggplot(elekter_nadalatunnid, aes(x = kellatund, y = nadalapa
   scale_fill_gradient(
     low = varv_madal,
     high = varv_korge,
-    name = "Tarbimine (MWh)",
+    name = "Tarbimine (MW)",
     guide = guide_colorbar(barwidth = unit(5, "cm"))
   ) +
   scale_x_continuous(
