@@ -149,7 +149,7 @@ graafik_temp = ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color
   theme_elekter() +
   ggtitle("Külmema ilmaga on elektritarbimine suurem") +
   xlab("Keskmine temperatuur (°C)") +
-  ylab("Elektritarbimine (MW)")
+  ylab("Keskmine võimsus (MW)")
 ```
 
 ### 5. Nädalapäeva ja kellatunni kuumuskaart
