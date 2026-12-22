@@ -82,7 +82,7 @@ head(elekter_nadalatunnid)
 
 ## 2. Visuaalne identiteet
 
-### 2.1 Värvide degineerimine
+### 2.1 Värvide defineerimine
 
 ```{r}
 varv_tarbimine = "#f46a4e"
@@ -153,7 +153,7 @@ graafik_temp = ggplot(andmed_paevad, aes(x = temp_keskmine, y = tarbimine, color
   ylab("Elektritarbimine (MW)")
 ```
 
-### 5. Nädalapäeva ja kellatunni kuumuskaart
+### 5. Nädalapäeva ja kellatunni soojuskaart
 
 ```{r}
 graafik_tarbimine = ggplot(elekter_nadalatunnid, aes(x = kellatund, y = nadalapaev, 
