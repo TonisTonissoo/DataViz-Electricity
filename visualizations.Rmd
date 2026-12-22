@@ -105,15 +105,16 @@ theme_elekter = function(){
       plot.background = element_rect(fill = "white", color = NA),
       panel.grid.major = element_line(color = varv_helehall),
       panel.grid.minor = element_blank(),
-      axis.text = element_text(color = varv_text),
-      axis.title = element_text(color = varv_text),
-      plot.title = element_text(color = varv_text, size = 20,
-                                face = "bold"),
-      plot.subtitle = element_text(color = varv_text, size = 17),
+      axis.text = element_text(color = varv_text, size = 12),
+      axis.title = element_text(color = varv_text, size = 14),
+      plot.title = element_text(color = varv_text, size = 18, face = "bold"),
+      plot.subtitle = element_text(color = varv_text, size = 16),
       plot.caption = element_text(color = varv_hall, size = 10),
       plot.title.position = "plot",
       plot.caption.position = "plot",
-      legend.position = "top"
+      legend.position = "top",
+      legend.text = element_text(size = 12),
+      legend.title = element_text(size = 14)
     )
 }
 ```
@@ -207,60 +208,68 @@ graafik_kiirgus
 ggsave(
   filename = "figures/tarbimine_tootmine_kuud.pdf",
   plot = graafik_kuu,
-  width = 10,
-  height = 6
+  width = 17.18,
+  height = 10.31,
+  units = "cm"
 )
 
 ggsave(
   filename = "figures/tarbimine_tootmine_kuud.png",
   plot = graafik_kuu,
-  width = 10,
-  height = 6,
+  width = 17.18,
+  height = 10.31,
+  units = "cm",
   dpi = 300
 )
 
 ggsave(
   filename = "figures/tarbimine_temp.pdf",
   plot = graafik_temp,
-  width = 10,
-  height = 6
+  width = 17.18,
+  height = 10.31,
+  units = "cm"
 )
 
 ggsave(
   filename = "figures/tarbimine_temp.png",
   plot = graafik_temp,
-  width = 10,
-  height = 6,
+  width = 17.18,
+  height = 10.31,
+  units = "cm",
   dpi = 300
 )
 
 ggsave(
   filename = "figures/tarbimine_nadalatunnid.pdf",
   plot = graafik_tarbimine,
-  width = 10,
-  height = 6
+  width = 17.18,
+  height = 10.31,
+  units = "cm"
 )
 
 ggsave(
   filename = "figures/tarbimine_nadalatunnid.png",
   plot = graafik_tarbimine,
-  width = 10,
-  height = 6,
+  width = 17.18,
+  height = 10.31,
+  units = "cm",
   dpi = 300
 )
 
 ggsave(
   filename = "figures/kiirgus_tootmine.pdf",
   plot = graafik_kiirgus,
-  width = 10,
-  height = 6
+  width = 17.18,
+  height = 10.31,
+  units = "cm"
 )
 
 ggsave(
   filename = "figures/kiirgus_tootmine.png",
   plot = graafik_kiirgus,
-  width = 10,
-  height = 6,
+  width = 17.18,
+  height = 10.31,
+  units = "cm",
   dpi = 300
 )
 ```
